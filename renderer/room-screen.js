@@ -23,7 +23,9 @@ async function joinRoom({ address, port, password, wantsToHost }) {
   listenToRoomEvents(roomConnection);
   showScreen('room');
   renderBroadcastPanel();
+  renderCameraPanel();
   renderRoomScreen();
+  watchCamerasAutomatically();
   return true;
 }
 
@@ -32,6 +34,7 @@ function listenToRoomEvents(roomConnection) {
     appState.participantsById.set(participant.id, participant);
     showToast(`${participant.name} entrou na sala`);
     renderRoomScreen();
+    followCameraChange(participant, null);
   });
   roomConnection.on('participant-left', ({ participantId }) => handleParticipantLeft(participantId));
   roomConnection.on('participant-updated', ({ participant }) => handleParticipantUpdated(participant));
@@ -46,13 +49,16 @@ function handleParticipantLeft(participantId) {
   const participant = appState.participantsById.get(participantId);
   appState.participantsById.delete(participantId);
   if (appState.myBroadcast) appState.myBroadcast.removeViewer(participantId, { notifyViewer: false });
+  if (appState.myCamera) appState.myCamera.removeViewer(participantId, { notifyViewer: false });
   stopWatching(participantId, { notifyBroadcaster: false });
+  stopWatching(participantId, { notifyBroadcaster: false, feed: 'camera' });
   if (participant) showToast(`${participant.name} saiu da sala`);
   renderRoomScreen();
 }
 
 function handleParticipantUpdated(participant) {
-  const previousSharing = (appState.participantsById.get(participant.id) || {}).sharing;
+  const previousParticipant = appState.participantsById.get(participant.id) || {};
+  const previousSharing = previousParticipant.sharing;
   const currentSharing = participant.sharing;
   appState.participantsById.set(participant.id, participant);
 
@@ -68,25 +74,29 @@ function handleParticipantUpdated(participant) {
       updateStreamTileLabel(participant.id);
     }
   }
+  followCameraChange(participant, previousParticipant.camera);
   renderRoomScreen();
 }
 
 function routeSignal(senderId, payload) {
   if (!payload) return;
+  const feed = payload.feed === 'camera' ? 'camera' : 'screen';
   if (payload.direction === 'to-broadcaster') {
-    if (appState.myBroadcast) {
-      appState.myBroadcast.handleSignalFromViewer(senderId, payload).catch((error) => console.error('[transmissão]', error));
+    const broadcast = feed === 'camera' ? appState.myCamera : appState.myBroadcast;
+    if (broadcast) {
+      broadcast.handleSignalFromViewer(senderId, payload).catch((error) => console.error('[transmissão]', error));
     } else if (payload.kind === 'watch-request') {
-      appState.roomConnection.sendSignal(senderId, { direction: 'to-viewer', kind: 'broadcast-ended' });
+      appState.roomConnection.sendSignal(senderId, { direction: 'to-viewer', feed, kind: 'broadcast-ended' });
     }
     return;
   }
-  const watchedStream = appState.watchedStreamsByBroadcasterId.get(senderId);
+  const watchedStream = watchedFeedsOfKind(feed).get(senderId);
   if (watchedStream) watchedStream.viewer.handleSignalFromBroadcaster(payload).catch((error) => console.error('[assistindo]', error));
 }
 
 function leaveRoom() {
   stopBroadcast({ silently: true });
+  stopAllCameras();
   for (const broadcasterId of [...appState.watchedStreamsByBroadcasterId.keys()]) stopWatching(broadcasterId, { notifyBroadcaster: false });
   if (appState.roomConnection) appState.roomConnection.close();
   appState.roomConnection = null;
@@ -128,7 +138,7 @@ function createCopyableAddress(address) {
 }
 
 function renderParticipantList() {
-  const me = { id: appState.myParticipantId, name: appState.myName, sharing: appState.myBroadcast ? appState.myBroadcast.describeForRoom() : null, isHost: Boolean(appState.hostedRoom), isMe: true };
+  const me = { id: appState.myParticipantId, name: appState.myName, sharing: appState.myBroadcast ? appState.myBroadcast.describeForRoom() : null, camera: appState.myCamera ? appState.myCamera.describeForRoom() : null, isHost: Boolean(appState.hostedRoom), isMe: true };
   const everyone = [me, ...listOtherParticipants()];
   findElement('#participant-count').textContent = everyone.length;
   findElement('#participant-list').replaceChildren(...everyone.map(createParticipantItem));
@@ -148,8 +158,23 @@ function createParticipantItem(participant) {
   },
   createAvatar(participant.name, isLive),
   createElement('div', { class: 'participant-name' }, participant.name, ' ', createElement('span', { class: 'participant-tags' }, tags), describeVersionMismatch(participant)),
+  createCameraIndicator(participant),
   isLive ? createElement('span', { class: 'viewer-count', title: 'Assistindo' }, `👁 ${participant.sharing.viewerIds.length}`) : '',
   isLive ? createElement('span', { class: 'live-badge' }, 'AO VIVO') : '');
+}
+
+function createCameraIndicator(participant) {
+  if (!participant.camera) return '';
+  if (participant.isMe) return createElement('span', { class: 'camera-indicator', title: 'Sua câmera está ligada' }, '📷');
+  const isWatchingCamera = appState.watchedCamerasByParticipantId.has(participant.id);
+  return createElement('button', {
+    class: `camera-indicator clickable${isWatchingCamera ? ' active' : ''}`,
+    title: isWatchingCamera ? 'Esconder a câmera' : 'Mostrar a câmera',
+    onclick: (event) => {
+      event.stopPropagation();
+      toggleCameraOf(participant.id);
+    },
+  }, '📷');
 }
 
 function describeVersionMismatch(participant) {
@@ -174,13 +199,14 @@ function createLiveCard(participant) {
 }
 
 function renderStage() {
-  const watchedCount = appState.watchedStreamsByBroadcasterId.size;
+  const watchedFeeds = listAllWatchedFeeds();
+  const watchedCount = watchedFeeds.length;
   const stageGrid = findElement('#stage-grid');
   const layoutClass = watchedCount <= 4 ? `tiles-${watchedCount}` : 'tiles-many';
-  const hasFocus = appState.focusedBroadcasterId && watchedCount > 1;
+  const hasFocus = appState.focusedTileKey && watchedCount > 1;
   stageGrid.className = `stage-grid ${layoutClass}${hasFocus ? ' has-focus' : ''}`;
-  for (const [broadcasterId, watchedStream] of appState.watchedStreamsByBroadcasterId) {
-    watchedStream.tile.element.classList.toggle('focused', appState.focusedBroadcasterId === broadcasterId);
+  for (const watchedFeed of watchedFeeds) {
+    watchedFeed.tile.element.classList.toggle('focused', appState.focusedTileKey === watchedFeed.tile.key);
   }
 
   const placeholder = findElement('#stage-placeholder');
@@ -200,5 +226,6 @@ function renderMyStatusBar() {
   let status = 'Conectado';
   if (watchedCount) status = `Assistindo ${watchedCount}`;
   if (appState.myBroadcast) status = `Ao vivo · 👁 ${appState.myBroadcast.connectionsByViewerId.size}`;
+  if (appState.myCamera) status += ' · 📷';
   findElement('#my-status').textContent = status;
 }

@@ -88,6 +88,10 @@ class RoomConnection {
     this.send({ type: 'update-sharing', sharing });
   }
 
+  updateCamera(camera) {
+    this.send({ type: 'update-camera', camera });
+  }
+
   close() {
     this.isClosingOnPurpose = true;
     if (this.socket) this.socket.close();

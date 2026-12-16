@@ -12,7 +12,9 @@ Compartilhamento de tela entre amigos pela rede do Radmin VPN, parecido com o "A
   - **Janela:** só o som daquele programa.
 - **Trocar ao vivo:** o botão **🔄 Trocar** muda o que está sendo transmitido (outra janela, outro monitor) sem parar a transmissão e sem ninguém precisar reconectar. O **⚙ Qualidade** muda resolução, fps e bitrate também ao vivo.
 - Qualidade: 480p, 720p, 1080p ou Original; 15, 20 ou 30 fps (o máximo é 30); bitrate de 1 a 20 Mbps (o padrão é 1080p, 30 fps, 10 Mbps).
-- A voz continua no Discord. O Telinha é só pra tela.
+- **Câmera:** o botão **📷 Ligar câmera** mostra a sua webcam pros outros, junto ou não com a tela. Quando alguém liga a câmera, ela aparece sozinha pra todo mundo. O ✕ esconde, e o 📷 ao lado do nome na lista mostra de novo. A câmera vai sem som e em 720p.
+- **Janela flutuante:** o botão **⧉** no vídeo abre uma janelinha que fica por cima de todas as outras. Dá pra arrastar e mudar o tamanho.
+- A voz continua no Discord. O Telinha é só pra tela e câmera.
 
 ## Pra quem vai usar
 
@@ -54,6 +56,7 @@ npm start
 | `npm run test:audio` | captura por programa, tudo menos um programa e a mistura sem Discord (usa um tom inaudível de 22 kHz, detectado por frequência) |
 | `npm run test:e2e` | abre duas instâncias: uma cria a sala e transmite, a outra entra e assiste |
 | `npm run test:glitch` | troca a fonte ao vivo, muda a resolução, cobre a janela e mede tela preta e congelamentos |
+| `npm run test:camera` | liga uma câmera falsa junto com a tela, confere se a câmera abre sozinha pra quem está na sala, se tela e câmera não se misturam e se esconder e mostrar de novo funciona |
 | `npm run dist` | gera o instalador e o portátil em `release/<versão>/`, sem publicar |
 | `npm run test:update` | gera uma versão falsa mais nova, serve por um servidor local e confere se o app baixa e oferece a atualização |
 | `npm run release -- -Version 1.2.3` | muda a versão, faz commit e tag, envia pro GitHub e publica o instalador. Quem tem o Telinha instalado recebe o aviso de atualização. Precisa estar logado no GitHub CLI (`gh auth login`) |
@@ -64,7 +67,7 @@ npm start
 |---|---|
 | `main.js`, `main-process/` | processo principal do Electron: janela, hospedagem da sala, fontes de captura, captador de áudio, firewall |
 | `server/` | servidor da sala (WebSocket) e descoberta de salas (broadcast UDP) |
-| `renderer/` | interface e WebRTC (quem transmite em `screen-broadcast.js`, quem assiste em `stream-viewer.js`) |
+| `renderer/` | interface e WebRTC (quem transmite tela ou câmera em `media-broadcast.js`, quem assiste em `stream-viewer.js`) |
 | `native/audiocap/` | captador de áudio em C# (WASAPI process loopback) |
 | `test/` | testes automáticos |
 

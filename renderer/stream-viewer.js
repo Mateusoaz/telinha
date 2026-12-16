@@ -2,7 +2,8 @@ const WATCH_REQUEST_RETRY_MS = 12000;
 const VIEWER_STATS_INTERVAL_MS = 1000;
 
 class StreamViewer {
-  constructor({ roomConnection, broadcasterId, onStream, onConnectionStateChange, onStats }) {
+  constructor({ feed, roomConnection, broadcasterId, onStream, onConnectionStateChange, onStats }) {
+    this.feed = feed;
     this.roomConnection = roomConnection;
     this.broadcasterId = broadcasterId;
     this.onStream = onStream;
@@ -20,7 +21,7 @@ class StreamViewer {
   }
 
   sendToBroadcaster(payload) {
-    this.roomConnection.sendSignal(this.broadcasterId, { direction: 'to-broadcaster', broadcastId: this.broadcastId, ...payload });
+    this.roomConnection.sendSignal(this.broadcasterId, { direction: 'to-broadcaster', feed: this.feed, broadcastId: this.broadcastId, ...payload });
   }
 
   requestStream() {
@@ -63,7 +64,7 @@ class StreamViewer {
     };
     peerConnection.onconnectionstatechange = () => {
       if (peerConnection !== this.peerConnection) return;
-      console.log(`[assistindo] ${this.broadcasterId}: ${peerConnection.connectionState}`);
+      console.log(`[assistindo ${this.feed}] ${this.broadcasterId}: ${peerConnection.connectionState}`);
       this.changeConnectionState(peerConnection.connectionState);
     };
 

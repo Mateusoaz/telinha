@@ -17,6 +17,8 @@ async function runAutotest(mode) {
     if (mode === 'glitch-host') await runGlitchHostAutotest();
     if (mode === 'glitch-viewer') await runGlitchViewerAutotest();
     if (mode === 'extra-viewer') await runExtraViewerAutotest();
+    if (mode === 'camera-host') await runCameraHostAutotest();
+    if (mode === 'camera-viewer') await runCameraViewerAutotest();
   } catch (error) {
     logTestStep('ERRO', (error && error.stack) || error);
   } finally {

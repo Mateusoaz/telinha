@@ -4,8 +4,9 @@ function createRandomBroadcastId() {
   return Math.random().toString(36).slice(2, 10);
 }
 
-class ScreenBroadcast {
-  constructor({ roomConnection, stream, settings, sourceLabel, sourceKind, captureVideoTrack, onSourceEnded, onChange, onStats }) {
+class MediaBroadcast {
+  constructor({ feed, roomConnection, stream, settings, sourceLabel, sourceKind, captureVideoTrack, onSourceEnded, onChange, onStats }) {
+    this.feed = feed;
     this.roomConnection = roomConnection;
     this.stream = stream;
     this.settings = normalizeShareSettings(settings);
@@ -62,7 +63,7 @@ class ScreenBroadcast {
   }
 
   sendToViewer(viewerId, payload) {
-    this.roomConnection.sendSignal(viewerId, { direction: 'to-viewer', broadcastId: this.broadcastId, ...payload });
+    this.roomConnection.sendSignal(viewerId, { direction: 'to-viewer', feed: this.feed, broadcastId: this.broadcastId, ...payload });
   }
 
   async handleSignalFromViewer(viewerId, payload) {
@@ -276,7 +277,6 @@ class ScreenBroadcast {
     }
     this.connectionsByViewerId.clear();
     for (const track of this.stream.getTracks()) track.stop();
-    capturedAudio.stop();
   }
 }
 

@@ -58,6 +58,12 @@ async function testRoomServer() {
   assert.strictEqual(update.participant.sharing.sourceLabel, 'Monitor 1');
   console.log('ok  "ao vivo" chega pros outros');
 
+  ana.send({ type: 'update-camera', camera: { broadcastId: 'c1' } });
+  const cameraUpdate = await waitForMessage(bia, (message) => message.type === 'participant-updated' && message.participant.camera);
+  assert.strictEqual(cameraUpdate.participant.camera.broadcastId, 'c1');
+  assert.strictEqual(cameraUpdate.participant.sharing.sourceLabel, 'Monitor 1');
+  console.log('ok  câmera ligada chega pros outros sem apagar o "ao vivo"');
+
   bia.send({ type: 'signal', to: ana.id, payload: { direction: 'to-broadcaster', kind: 'watch-request' } });
   const signal = await waitForMessage(ana, (message) => message.type === 'signal');
   assert.strictEqual(signal.from, bia.id);

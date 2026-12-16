@@ -83,7 +83,8 @@ async function startBroadcast(source, requestedSettings) {
   const videoTrack = stream.getVideoTracks()[0];
   videoTrack.contentHint = settings.priority;
 
-  const broadcast = new ScreenBroadcast({
+  const broadcast = new MediaBroadcast({
+    feed: 'screen',
     roomConnection: appState.roomConnection,
     stream,
     settings,
@@ -151,6 +152,7 @@ function stopBroadcast({ silently = false } = {}) {
   if (!broadcast) return;
   appState.myBroadcast = null;
   broadcast.stop();
+  capturedAudio.stop();
   publishMyBroadcast();
   renderBroadcastPanel();
   renderRoomScreen();

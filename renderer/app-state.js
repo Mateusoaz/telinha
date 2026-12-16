@@ -10,8 +10,11 @@ const appState = {
   participantsById: new Map(),
   hostedRoom: null,
   myBroadcast: null,
+  myCamera: null,
   watchedStreamsByBroadcasterId: new Map(),
-  focusedBroadcasterId: null,
+  watchedCamerasByParticipantId: new Map(),
+  dismissedCameraBroadcastIds: new Set(),
+  focusedTileKey: null,
 };
 
 function showScreen(screenName) {

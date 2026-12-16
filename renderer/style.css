@@ -109,6 +109,18 @@ input:focus, select:focus { border-color: var(--accent-color); }
 .broadcast-actions { display: flex; gap: 6px; }
 .broadcast-actions .button { flex: 1; padding-left: 6px; padding-right: 6px; }
 
+.camera-panel { padding: 0 10px 10px; }
+.camera-card { padding: 10px; border-radius: 10px; background: var(--background-dark); }
+.camera-preview { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: #000; border-radius: 6px; transform: scaleX(-1); }
+.camera-actions { display: flex; gap: 6px; margin-top: 8px; }
+.camera-actions .button { flex: 1; padding-left: 6px; padding-right: 6px; }
+.camera-select { flex: 1; min-width: 0; padding: 4px 6px; border: 1px solid var(--background-darkest); border-radius: 6px; background: var(--background-darkest); }
+.camera-indicator { flex: none; padding: 2px 4px; border: 0; border-radius: 4px; background: none; font-size: 13px; opacity: .55; }
+.camera-indicator.clickable { cursor: pointer; }
+.camera-indicator.clickable:hover { background: var(--background-hover); }
+.camera-indicator.active, .participant .camera-indicator:not(.clickable) { opacity: 1; }
+.camera-badge { font-size: 13px; }
+
 .my-status-bar { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: #232428; }
 .my-status-info { flex: 1; min-width: 0; }
 .my-name-label { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -147,6 +159,7 @@ input:focus, select:focus { border-color: var(--accent-color); }
 .tile-controls .icon-button { color: #fff; background: #ffffff14; }
 .tile-controls .icon-button:hover { background: #ffffff2a; }
 .tile-message { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted-text-color); font-size: 14px; pointer-events: none; }
+.tile.in-picture-in-picture .tile-message { background: #000; }
 .tile:fullscreen { border-radius: 0; }
 .tile:fullscreen .tile-controls { padding-bottom: 18px; }
 

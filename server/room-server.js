@@ -20,6 +20,10 @@ function isLoopbackAddress(address) {
   return /^(127\.|::1$|::ffff:127\.)/.test(address || '');
 }
 
+function objectOrNull(value) {
+  return value && typeof value === 'object' ? value : null;
+}
+
 function parseJson(text) {
   try {
     return JSON.parse(text);
@@ -91,7 +95,7 @@ class RoomServer {
   }
 
   toPublicParticipant(participant) {
-    return { id: participant.id, name: participant.name, sharing: participant.sharing, isHost: participant.isHost, appVersion: participant.appVersion };
+    return { id: participant.id, name: participant.name, sharing: participant.sharing, camera: participant.camera, isHost: participant.isHost, appVersion: participant.appVersion };
   }
 
   sendToEveryoneExcept(message, excludedParticipantId) {
@@ -131,6 +135,7 @@ class RoomServer {
       }
 
       if (message.type === 'update-sharing') this.updateSharing(participant, message.sharing);
+      if (message.type === 'update-camera') this.updateCamera(participant, message.camera);
       if (message.type === 'signal') this.forwardSignal(participant, message.to, message.payload);
     });
 
@@ -159,6 +164,7 @@ class RoomServer {
       id: createRandomId(4),
       name: String(helloMessage.name || 'Anônimo').slice(0, MAXIMUM_NAME_LENGTH),
       sharing: null,
+      camera: null,
       isHost: Boolean(helloMessage.wantsToHost) && connectedFromThisComputer,
       appVersion: typeof helloMessage.appVersion === 'string' ? helloMessage.appVersion.slice(0, 20) : null,
       socket,
@@ -177,7 +183,16 @@ class RoomServer {
   }
 
   updateSharing(participant, sharing) {
-    participant.sharing = sharing && typeof sharing === 'object' ? sharing : null;
+    participant.sharing = objectOrNull(sharing);
+    this.announceParticipantUpdate(participant);
+  }
+
+  updateCamera(participant, camera) {
+    participant.camera = objectOrNull(camera);
+    this.announceParticipantUpdate(participant);
+  }
+
+  announceParticipantUpdate(participant) {
     this.sendToEveryoneExcept({ type: 'participant-updated', participant: this.toPublicParticipant(participant) }, participant.id);
   }
 

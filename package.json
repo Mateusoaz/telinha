@@ -13,7 +13,8 @@
     "dist": "npm run build:audio && electron-builder --win nsis portable --publish never",
     "test:glitch": "powershell -NoProfile -ExecutionPolicy Bypass -File test/glitch.ps1",
     "release": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/release.ps1",
-    "test:update": "powershell -NoProfile -ExecutionPolicy Bypass -File test/update.ps1"
+    "test:update": "powershell -NoProfile -ExecutionPolicy Bypass -File test/update.ps1",
+    "test:camera": "powershell -NoProfile -ExecutionPolicy Bypass -File test/camera.ps1"
   },
   "author": "Telinha",
   "license": "ISC",
