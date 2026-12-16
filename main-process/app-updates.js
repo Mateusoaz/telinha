@@ -36,7 +36,7 @@ function registerAppUpdateHandlers({ getMainWindow, testFeedUrl, shouldCheckForU
 
   let availableVersion = null;
   autoUpdater.autoDownload = !isPortableBuild();
-  autoUpdater.autoInstallOnAppQuit = true;
+  autoUpdater.autoInstallOnAppQuit = !testFeedUrl;
   autoUpdater.disableWebInstaller = true;
   autoUpdater.logger = { info: () => {}, warn: (message) => console.warn('[atualização]', message), error: (message) => console.warn('[atualização]', message), debug: () => {} };
 
