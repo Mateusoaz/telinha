@@ -26,6 +26,7 @@ function configureChromium(appPreferences) {
   app.commandLine.appendSwitch('disable-features', 'WebRtcHideLocalIpsWithMdns,CalculateNativeWinOcclusion');
   app.commandLine.appendSwitch('disable-renderer-backgrounding');
   app.commandLine.appendSwitch('disable-background-timer-throttling');
+  app.commandLine.appendSwitch('disable-direct-composition-video-overlays');
   if (!appPreferences.useHardwareVideoDecoding) app.commandLine.appendSwitch('disable-accelerated-video-decode');
   if (usesFakeCameraForTests) app.commandLine.appendSwitch('use-fake-device-for-media-stream');
 }
