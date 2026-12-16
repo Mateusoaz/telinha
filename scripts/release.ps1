@@ -43,7 +43,10 @@ $releaseFiles = @(
   (Join-Path $outputFolder 'latest.yml')
 )
 foreach ($releaseFile in $releaseFiles) { if (-not (Test-Path $releaseFile)) { throw "Arquivo nao gerado: $releaseFile" } }
-Invoke-Step 'Publicando no GitHub' { & $githubCli release create "v$Version" @releaseFiles --title "Telinha $Version" --notes $Notes }
+$notesFile = Join-Path $env:TEMP "telinha-notas-$Version.md"
+[System.IO.File]::WriteAllText($notesFile, $Notes, (New-Object System.Text.UTF8Encoding $false))
+Invoke-Step 'Publicando no GitHub' { & $githubCli release create "v$Version" @releaseFiles --title "Telinha $Version" --notes-file $notesFile }
+Remove-Item $notesFile
 
 $homepage = (Get-Content package.json -Raw | ConvertFrom-Json).homepage
 Write-Host ''
